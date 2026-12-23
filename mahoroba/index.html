@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mahoroba</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eff2ec,#0d1614);--panel:light-dark(#f8faf6,#121d1a);--well:light-dark(#dfe6dd,#1c2a26);--ink:light-dark(#1c2a25,#eaebdd);--dim:light-dark(#53655c,#9dada4);--line:light-dark(#cfd9d0,#263731);--accent:light-dark(#b4482e,#e9c46a);--on:light-dark(#fff,#14201c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select{height:36px;border:0;border-radius:7px;background:var(--well);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1{font-size:24px;line-height:1.05;font-weight:600;margin:0;letter-spacing:-.01em}
+h2{font-size:14px;margin:0;font-weight:650}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px max(16px,calc(50vw - 640px))}
+header .bar{display:flex;gap:6px}
+#play{width:104px;height:44px;background:var(--accent);color:var(--on);font-weight:650}
+#stop,#undo,#redo{height:44px;padding:0 14px}
+#tempo{display:flex;align-items:center;gap:8px;flex:1 1 200px;max-width:320px}
+#tempo span,#tempo output{flex:none}
+output{font-variant-numeric:tabular-nums;white-space:nowrap}
+main{max-width:1312px;margin:auto;padding:0 16px 40px}
+.head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin-bottom:8px}.head span{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+#score{padding:16px 0 4px}#score canvas{display:block;width:100%;height:clamp(230px,34vh,360px)}
+#knobs{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;padding:10px 0;border-block:1px solid var(--line)}
+.knob{text-align:center;padding:6px 0}.knob b{display:block;font-weight:600}
+.knob svg{width:68px;height:68px;touch-action:none;cursor:ns-resize;display:block;margin:4px auto;border-radius:50%}
+.knob strong{display:block;font-variant-numeric:tabular-nums}.knob small{color:var(--dim);font-size:13px;display:block}
+.knob path{fill:none;stroke:var(--line);stroke-width:5;stroke-linecap:round}.knob .on{stroke:var(--ink)}.knob circle{fill:var(--well)}.knob line{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.knob.hot .on,.knob.hot line{stroke:var(--accent)}
+#hint{color:var(--dim);margin:10px 0 14px;min-height:2.8em;max-width:78ch}
+#panels,#deck{display:grid;gap:12px}#deck{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+section.p{background:var(--panel);border-radius:12px;padding:14px 16px}
+.row{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:center;min-height:40px}.row>span{color:var(--dim)}
+.sl{grid-template-columns:62px 1fr 56px}.two{display:grid;grid-template-columns:1fr 2fr;gap:6px}.sl output{text-align:end;color:var(--dim);font-size:13px}
+.seg{display:flex;gap:2px;border-radius:7px;overflow:hidden}.seg button{flex:1;border-radius:0;padding:0 2px;font-size:13px}
+.seg [aria-pressed=true],#mem [aria-pressed=true]{background:var(--ink)!important;color:var(--bg)}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:36px;margin:0;background:linear-gradient(var(--ink),var(--ink)) 0/var(--f,50%) 3px no-repeat,linear-gradient(var(--line),var(--line)) 0/100% 3px no-repeat;background-position:0 50%;cursor:pointer;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:22px;border-radius:4px;background:var(--ink)}
+input[type=range]::-moz-range-thumb{width:12px;height:22px;border:0;border-radius:4px;background:var(--ink)}
+.cyc{display:grid;grid-template-columns:62px 1fr 26px;gap:10px;align-items:center}
+.cyc button{height:34px;background:none;display:flex;align-items:center;gap:7px;padding:0;font-variant-numeric:tabular-nums}
+.cyc i{width:11px;height:11px;border-radius:50%;border:2px solid var(--c);background:var(--c);flex:none}.off i{background:none}.off button{color:var(--dim)}
+.track{position:relative;height:34px;touch-action:pan-y;cursor:ew-resize;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 2px no-repeat,linear-gradient(var(--dim),var(--dim)) 50% 50%/1px 60% no-repeat}
+.track u{position:absolute;left:0;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--c)}.off u{opacity:.15}
+.cyc output{text-align:end;color:var(--dim)}
+#mem{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#mem button{height:44px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 6px}#mem .empty{color:var(--dim)}
+#acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#acts button{flex:1 1 72px}
+#title{width:100%;height:40px;font-size:16px;border:1px solid var(--line);border-radius:7px;background:var(--bg);padding:0 10px}
+dialog{border:0;border-radius:14px;background:var(--panel);color:var(--ink);width:min(560px,calc(100vw - 32px));padding:20px}dialog::backdrop{background:#0008}
+textarea{width:100%;height:220px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:10px;font:16px/1.4 ui-monospace,monospace;resize:vertical}
+dialog p{margin:8px 0 12px;color:var(--dim)}dialog .bar{display:flex;gap:8px;margin-top:12px}dialog button{flex:1;height:44px}
+#say{color:var(--accent);min-height:1.4em}
+@media(max-width:760px){#knobs{grid-template-columns:repeat(4,1fr)}header h1{flex:1 0 auto}#tempo{order:9;flex-basis:100%;max-width:none}#stop,#undo,#redo{padding:0 11px}#play{width:78px}}
+@media(max-width:480px){header h1{flex-basis:100%}#play{flex:1}header .bar{flex:1 1 auto}}
+@media(pointer:coarse){button,select{height:44px}.seg button{height:44px}}
+/* iPad mini などの横向き：すべての操作を1画面に収める */
+@media(min-width:1000px) and (max-height:799px){
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
+header{flex:none;position:static;flex-wrap:nowrap;padding:6px 14px;gap:14px}h1{font-size:20px}#tempo{max-width:none}
+button,select,input[type=range]{height:44px}input[type=range]{touch-action:none}
+main{flex:1;min-height:0;width:100%;max-width:none;padding:0 14px max(6px,env(safe-area-inset-bottom));display:grid;grid-template:auto minmax(80px,1fr) auto auto auto/1fr;grid-template-areas:"mem" "score" "knobs" "hint" "panels"}
+.head{margin-bottom:2px}
+#panels{display:contents}
+#memory{grid-area:mem;display:grid;grid-template-columns:minmax(0,1fr) 130px auto;gap:8px;align-items:center;background:none;padding:6px 0 0;border-radius:0}
+#memory .head,#memory .row span{display:none}#memory .row{display:block;min-height:0}#title{height:44px}
+#mem{grid-template-columns:repeat(8,1fr);gap:4px}#mem button{font-size:13px;padding:0 3px}
+#acts{margin:0;flex-wrap:nowrap;gap:4px}#acts button{flex:none;padding:0 9px;font-size:13px}
+#score{grid-area:score;display:flex;flex-direction:column;padding:6px 0 2px;min-height:0}#score canvas{flex:1;height:0;min-height:0}
+#knobs{grid-area:knobs;padding:2px 0}.knob{padding:2px 0}.knob svg{width:80px;height:80px;margin:0 auto}.knob strong,.knob small{line-height:1.25}
+#hint{grid-area:hint;margin:3px 0;min-height:0;height:1.4em;max-width:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px}
+dialog{margin-top:10px;padding:14px 18px}textarea{height:130px}
+#deck{grid-area:panels;display:grid;grid-template-columns:1.45fr 1.1fr .95fr 1.1fr;gap:8px}
+#deck section.p{padding:6px 10px;border-radius:10px}
+#deck .row{grid-template-columns:48px 1fr;gap:6px;min-height:44px}#deck .sl{grid-template-columns:48px 1fr 50px}
+#rings{display:grid;grid-template:repeat(4,44px)/1fr 1fr;grid-auto-flow:column;column-gap:12px}
+.cyc{grid-template-columns:44px 1fr 18px;gap:5px}.cyc button,.track{height:44px}.track{touch-action:none}
+main{overflow:hidden auto}
+#levels{display:grid;grid-template:repeat(3,58px)/1fr 1fr;grid-auto-flow:column;column-gap:12px}
+#deck #levels .sl{grid-template:14px 44px/1fr auto;gap:0}#levels .sl input{grid-area:2/1/3/3}#levels .sl output{grid-area:1/2}
+}
+@media(min-width:1000px) and (max-height:585px){.knob svg{width:62px;height:62px}main{grid-template-rows:auto minmax(64px,1fr) auto auto auto}}
+</style></head><body>
+<header>
+  <h1>Mahoroba</h1>
+  <div class="bar"><button id="play">Play</button><button id="stop">Stop</button></div>
+  <label id="tempo"><span>Tempo</span><input id="bpm" type="range" min="20" max="140" step="1"><output></output></label>
+  <div class="bar"><button id="undo">Undo</button><button id="redo">Redo</button></div>
+</header>
+<main>
+  <div id="score"><div class="head"><h2>Loop</h2><span id="where"></span></div><canvas role="img" aria-label="Score of the loop: cycles passing the top, their overlap, and the notes that sound"></canvas></div>
+  <div id="knobs"></div>
+  <p id="hint">Press Play, then turn a knob: drag up or down, double-tap to reset. On a keyboard, Space plays and pauses, and 1 to 8 load a sound.</p>
+  <div id="panels">
+    <section class="p" id="memory"><div class="head"><h2>Sounds</h2><span id="state"></span></div><div id="mem"></div>
+      <label class="row"><span>Name</span><input id="title" maxlength="24" autocomplete="off"></label>
+      <div id="acts"><button id="save">Save</button><button id="revert">Revert</button><button id="reset">Reset</button><button id="share">Copy or load</button></div></section>
+    <div id="deck">
+    <section class="p" id="cycles"><div class="head"><h2>Cycles</h2><span id="sync"></span></div><div id="rings"></div></section>
+    <section class="p" id="time"><div class="head"><h2>Time</h2><span id="length"></span></div></section>
+    <section class="p" id="tone"><div class="head"><h2>Tone</h2><span id="tonic"></span></div></section>
+    <section class="p" id="mix"><div class="head"><h2>Mix</h2><span id="level"></span></div><div id="levels"></div></section>
+    </div>
+  </div>
+</main>
+<dialog id="box"><h2>Copy or load a sound</h2><p>Copy this text to keep or send the current sound. To load one, replace it with text from here or from Mahoroba for Mac.</p>
+  <textarea id="json" spellcheck="false" aria-label="Sound data"></textarea><div id="say" role="status"></div>
+  <div class="bar"><button id="copy" autofocus>Copy</button><button id="load">Load</button><button id="close">Close</button></div></dialog>
+<script id="engine">// まほろばの中核。循環 → 譜面 → 音。Mac 版の Sources/MahorobaCore と同じ計算を、そのままの順で行う。
+// 画面、音声スレッド（AudioWorklet）、node の試験のどこからでも読める。
+(() => {
+'use strict'
+const N = 8, PHI = 0.6180339887498949, TAU = 2 * Math.PI
+const floor = Math.floor, f32 = Math.fround
+const clamp = (v, a, b) => Math.min(Math.max(v, a), b)
+const round = v => v < 0 ? -Math.round(-v) : Math.round(v)
+const mod = (a, n) => ((a % n) + n) % n
+
+// ---- 音の設定
+
+const GRIDS = { '1/8': 2, '1/8T': 3, '1/16': 4, '1/16T': 6, '1/32': 8 }
+/** 保存する値は Mac 版の JSON と同じ。画面には label を出す */
+const SCALES = {
+  '自由': { label: 'Free', tones: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
+  '四七抜': { label: 'Penta', tones: [0, 2, 4, 7, 9] },
+  '律': { label: 'Ritsu', tones: [0, 2, 5, 7, 9] },
+  '都節': { label: 'Miyako', tones: [0, 1, 5, 7, 8] },
+  '琉球': { label: 'Ryukyu', tones: [0, 4, 5, 7, 11] },
+}
+const WAVES = ['SINE', 'TRI', 'SQR', 'SAW']
+const TURNS = [
+  [1, 1, 1, 2, 2, 4, 4, 8], [1, 2, 2, 4, 4, 8, 8, 16], [1, 2, 3, 4, 4, 6, 8, 12], [1, 2, 3, 4, 6, 8, 12, 16],
+  [1, 2, 3, 5, 6, 9, 10, 15], [1, 3, 4, 5, 7, 8, 12, 16], [1, 2, 3, 5, 8, 13, 21, 34], [2, 3, 5, 7, 8, 11, 13, 16],
+  [1, 3, 5, 7, 11, 13, 17, 19], [1, 3, 6, 9, 12, 18, 24, 36], [2, 5, 8, 11, 14, 20, 25, 32], [3, 5, 8, 13, 16, 21, 29, 32],
+]
+const NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B']
+const noteName = m => NAMES[mod(m, 12)] + (floor(m / 12) - 1)
+
+const BASE = {
+  title: 'Dawn', bpm: 48, loopBeats: 16, grid: '1/8', snap: 0.4, drift: 0.4, wind: 4, phase: 0.3, field: 0.55, bond: 0,
+  form: 0.55, matter: 0.14, spanA: 4, twistB: 7, scale: '四七抜', wave: 1, voices: 3, root: 2, octave: 3,
+  volumeDB: 0, ground: 0.4, delay: 0.3, reverb: 0.6, space: 0.55, shimmer: 0.2,
+  nudge: Array(N).fill(0), muted: Array(N).fill(false),
+}
+const RANGES = {
+  bpm: [20, 140], snap: [0, 1], drift: [0, 1], phase: [0, 1], field: [0, 1], bond: [0, 3.2], form: [0, 1], matter: [0, 1],
+  volumeDB: [-48, 6], ground: [0, 1], delay: [0, 1], reverb: [0, 1], space: [0, 1], shimmer: [0, 1],
+}
+const WHOLES = { loopBeats: [1, 32], wind: [1, 12], spanA: [0, 12], twistB: [0, 12], voices: [1, 8], root: [0, 11], octave: [0, 5], wave: [0, 3] }
+
+/** 欠けた項目は既定値で補い、範囲外は丸める */
+function patch(source = {}) {
+  const p = { ...BASE }
+  const num = (k, d) => typeof source[k] === 'number' && Number.isFinite(source[k]) ? source[k] : d
+  for (const k in RANGES) p[k] = clamp(num(k, BASE[k]), ...RANGES[k])
+  for (const k in WHOLES) p[k] = clamp(Math.trunc(num(k, BASE[k])), ...WHOLES[k])
+  if (Object.hasOwn(GRIDS, source.grid)) p.grid = source.grid
+  if (Object.hasOwn(SCALES, source.scale)) p.scale = source.scale
+  if (typeof source.title === 'string') p.title = [...source.title.replace(/[\r\n]+/g, ' ').trim()].slice(0, 24).join('').trim() || 'Untitled'
+  p.nudge = BASE.nudge.map((_, i) => { const v = Number.isFinite(source.nudge?.[i]) ? source.nudge[i] : 0; return v - floor(v + 0.5) })
+  p.muted = BASE.muted.map((_, i) => source.muted?.[i] === true)
+  return p
+}
+/** 書き出された JSON を読む。前身 MEGURI の音なら、無かった層を足さない */
+function readPatch(text) {
+  const d = JSON.parse(text)
+  if (!d || typeof d !== 'object' || Array.isArray(d) || !Object.keys(BASE).some(k => k in d)) throw new Error('There are no sound settings in this text.')
+  const old = ['title', 'drift', 'scale', 'ground', 'space', 'shimmer'].every(k => !(k in d))
+  return patch(old ? { title: 'MEGURI', scale: '自由', drift: 0, ground: 0, shimmer: 0, space: 0.189, ...d } : d)
+}
+
+const nearest = (scale, o) => {
+  const t = SCALES[scale].tones
+  for (let d = 0; d < 12; d++) for (const x of [o - d, o + d]) if (t.includes(mod(x, 12))) return x
+  return o
+}
+const intervals = p => { const a = p.spanA, b = p.twistB; return [0, a, b, a + b, -a, -b, 2 * a, 2 * b].map(o => nearest(p.scale, o)) }
+const rootMIDI = p => 12 * (p.octave + 1) + p.root
+const beatSeconds = p => 60 / p.bpm
+function envelope(p) {
+  const f = p.form, s = clamp((f - 0.3) / 0.6, 0, 1)
+  return { attack: 0.003 * 900 ** f, decay: 0.25 * 24 ** f, sustain: 0.85 * s * s * (3 - 2 * s), release: 0.35 * 26 ** f }
+}
+const gateSeconds = p => Math.max(0.5 * 32 ** p.form / GRIDS[p.grid] * beatSeconds(p), envelope(p).attack * 1.3)
+
+const FACTORY = [
+  {},
+  { title: 'Ridge', bpm: 40, wind: 3, phase: 0.45, field: 0.6, form: 0.78, matter: 0.1, spanA: 5, twistB: 7, scale: '律', root: 7, octave: 3, voices: 3, wave: 3, ground: 0.55, space: 0.7, shimmer: 0.15 },
+  { title: 'Mist', bpm: 30, wind: 1, phase: 0.6, field: 0.7, form: 0.95, matter: 0.84, spanA: 2, twistB: 7, scale: '律', root: 9, octave: 2, voices: 4, wave: 0, volumeDB: -4, drift: 0.7, ground: 0.5, delay: 0.15, reverb: 0.85, space: 0.85, shimmer: 0.3 },
+  { title: 'Water', bpm: 60, wind: 7, phase: 0.4, field: 0.62, form: 0.14, matter: 0.3, spanA: 4, twistB: 7, scale: '琉球', root: 0, octave: 4, voices: 2, wave: 0, snap: 0, drift: 0.55, ground: 0.25, delay: 0.55, reverb: 0.7, space: 0.6, shimmer: 0.35 },
+  { title: 'Dusk', bpm: 44, wind: 5, phase: 0.2, field: 0.45, bond: 0.9, form: 0.42, matter: 0.22, spanA: 5, twistB: 8, scale: '都節', root: 2, octave: 3, voices: 2, wave: 1, ground: 0.45, delay: 0.4, reverb: 0.65, space: 0.6, shimmer: 0.05 },
+  { title: 'Stars', bpm: 36, wind: 9, phase: 0.8, field: 0.6, form: 0.26, matter: 0.6, spanA: 2, twistB: 9, scale: '四七抜', root: 5, octave: 4, voices: 2, wave: 0, snap: 0, drift: 0.8, ground: 0.3, delay: 0.35, reverb: 0.85, space: 0.9, shimmer: 0.5 },
+].map(patch)
+
+// ---- 一巡分の譜面
+
+const SAMPLES = 2048
+const slip = (i, drift) => { const g = i * PHI + 0.31; return drift * 0.35 * (2 * (g - floor(g)) - 1) }
+
+function simulate(p, before, slips) {
+  const m = SAMPLES, h = 1 / m, omega = TURNS[p.wind - 1].map((t, i) => t + slips[i])
+  const active = [...Array(N).keys()].filter(i => !p.muted[i])
+  const start = slips.map((_, i) => { const g = i * PHI; return p.phase * (g - floor(g)) + p.nudge[i] + before[i] })
+  const speeds = active.map(i => omega[i])
+  const spread = active.length ? Math.max(Math.max(...speeds) - Math.min(...speeds), 1) : 1
+  const gain = p.bond * p.bond / 3.2 * spread * 0.6
+  const out = start.map(() => new Float64Array(m + 1)), u = start.slice(), k1 = Array(N).fill(0), k2 = Array(N).fill(0), mid = Array(N).fill(0)
+  let order = 0
+  const slope = (u, du) => {
+    let sx = 0, sy = 0
+    for (const i of active) { sx += Math.cos(TAU * u[i]); sy += Math.sin(TAU * u[i]) }
+    const c = Math.max(active.length, 1); sx /= c; sy /= c
+    for (let i = 0; i < N; i++) du[i] = omega[i] + (p.muted[i] ? 0 : gain * (sy * Math.cos(TAU * u[i]) - sx * Math.sin(TAU * u[i])))
+    return Math.sqrt(sx * sx + sy * sy)
+  }
+  for (let k = 0; k <= m; k++) {
+    for (let i = 0; i < N; i++) out[i][k] = u[i]
+    if (k === m) break
+    order += slope(u, k1)
+    if (gain === 0) for (let i = 0; i < N; i++) u[i] = start[i] + omega[i] * (k + 1) * h
+    else {
+      for (let i = 0; i < N; i++) mid[i] = u[i] + 0.5 * h * k1[i]
+      slope(mid, k2)
+      for (let i = 0; i < N; i++) u[i] += h * k2[i]
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    const whole = round(out[i][m] - start[i] - slips[i]) + slips[i], excess = out[i][m] - start[i] - whole
+    for (let k = 0; k <= m; k++) out[i][k] -= excess * k * h
+    out[i][m] = start[i] + whole
+  }
+  return [out, active.length ? order / m : 0]
+}
+
+function crossingsOf(u) {
+  const eps = 1e-9, m = u.length - 1
+  let top = floor(u[0] + eps)
+  const found = u[0] - top < 2e-6 ? [0] : []
+  for (let k = 0; k < m; k++) while (u[k + 1] + eps >= top + 1) {
+    top += 1
+    const d = u[k + 1] - u[k], f = d > 0 ? clamp((top - u[k]) / d, 0, 1) : 1, t = (k + f) / m
+    if (t < 1 - 1e-7) found.push(t)
+  }
+  return found.sort((a, b) => a - b)
+}
+
+const STILL = Array(N).fill(0)
+function pattern(source, before = STILL) {
+  const p = patch(source), per = GRIDS[p.grid], steps = p.loopBeats * per
+  const slips = STILL.map((_, i) => slip(i, p.drift))
+  const carry = slips.map((s, i) => { const v = before[i] + s; return v - floor(v) })
+  const [phases, sync] = simulate(p, before, slips)
+  const crossings = phases.map((u, i) => p.muted[i] ? [] : crossingsOf(u))
+  const weight = TURNS[p.wind - 1].map(t => t ** -0.35)
+  const grid = () => STILL.map(() => new Float64Array(steps))
+  const bell = d => Math.exp(-((d / 0.45) ** 2))
+  const pull = grid(), offset = grid(), near = Array(steps).fill(false)
+  crossings.forEach((list, i) => list.forEach(c => {
+    const x = c * steps, at = round(x)
+    near[at % steps] = true
+    for (let s = at - 1; s <= at + 1; s++) { const d = x - s, g = bell(d), k = mod(s, steps); if (g > pull[i][k]) { pull[i][k] = g; offset[i][k] = d } }
+  }))
+  const energy = Array.from({ length: steps }, (_, s) => weight.reduce((a, w, i) => a + w * pull[i][s], 0))
+  const levels = []
+  for (const v of energy.filter((_, s) => near[s]).sort((a, b) => b - a)) if (!levels.length || levels.at(-1) - v > 1e-6) levels.push(v)
+  const threshold = levels.length ? levels[round(p.field ** 1.3 * Math.max(levels.length - 1, 0))] - 2e-6 : 0.05
+  const on = energy.map((v, s) => near[s] && v >= threshold)
+
+  // 1回の通過は1つのステップだけが受け持つ
+  const owned = grid()
+  crossings.forEach((list, i) => list.forEach(c => {
+    const x = c * steps, at = round(x)
+    let best = 0.1, step = -1, off = 0
+    for (const s of [at, at - 1, at + 1]) { const k = mod(s, steps), d = x - s, g = bell(d); if (on[k] && g > best + 1e-9) { best = g; step = k; off = d } }
+    if (step >= 0 && best > owned[i][step]) { owned[i][step] = best; offset[i][step] = off }
+  }))
+
+  const peak = Math.max(levels[0] ?? 1, 1e-9), gate = gateSeconds(p) / beatSeconds(p), pitch = intervals(p), root = rootMIDI(p)
+  const events = [], hits = Array(N).fill(0), onsets = Array(steps).fill(false)
+  for (let s = 0; s < steps; s++) if (on[s]) {
+    const ranked = [...Array(N).keys()].filter(i => owned[i][s] > 0).sort((a, b) => weight[b] * owned[b][s] - weight[a] * owned[a][s] || a - b)
+    const used = new Set()
+    for (const i of ranked) {
+      if (used.size >= p.voices) break
+      if (used.has(pitch[i])) continue
+      used.add(pitch[i])
+      let beat = (s + (1 - p.snap) * offset[i][s]) / per
+      if (beat < 0) beat += p.loopBeats
+      if (beat >= p.loopBeats) beat -= p.loopBeats
+      events.push({ beat, gate, velocity: f32((0.35 + 0.65 * energy[s] / peak) * (0.7 + 0.3 * owned[i][s])), note: root + pitch[i], orbit: i, step: s })
+      hits[i]++; onsets[s] = true
+    }
+  }
+  events.sort((a, b) => a.beat - b.beat || a.orbit - b.orbit)
+  return { patch: p, steps, phases, crossings, energy, threshold, onsets, events, hits, sync, carry }
+}
+/** ループ比 t での位相（回転単位） */
+function phaseAt(q, i, t) {
+  const x = clamp(t, 0, 1) * SAMPLES, k = Math.min(floor(x), SAMPLES - 1), u = q.phases[i]
+  return u[k] + (u[k + 1] - u[k]) * (x - k)
+}
+
+/** 音声側へ渡す値 */
+function params(q) {
+  const p = q.patch, e = envelope(p), root = rootMIDI(p)
+  return {
+    bpm: p.bpm, loopBeats: p.loopBeats, per: GRIDS[p.grid], wave: p.wave, ...e, matter: p.matter,
+    volume: p.volumeDB <= -47.9 ? 0 : 10 ** (p.volumeDB / 20), delay: p.delay, reverb: p.reverb, ground: p.ground, space: p.space, shimmer: p.shimmer,
+    groundHz: intervals(p).map((o, i) => {
+      let n = root - 12 + mod(o, 12) + (i >= 4 ? 12 : 0)
+      while (n < 29) n += 12
+      while (n > 64) n -= 12
+      return 440 * 2 ** ((n - 69) / 12)
+    }),
+  }
+}
+
+// ---- 音の合成
+
+const SIZE = 2048, LEVELS = 10
+let tables
+/** 倍音数を制限した波形表（折り返しノイズを防ぐ） */
+function makeTables() {
+  if (tables) return tables
+  const sine = Float64Array.from({ length: SIZE }, (_, i) => Math.sin(TAU * i / SIZE))
+  return tables = [0, 1, 2, 3].map(w => Array.from({ length: LEVELS }, (_, l) => {
+    const t = new Float64Array(SIZE), top = w === 0 ? 1 : 1 << l, out = new Float32Array(SIZE + 1)
+    for (let h = 1; h <= top; h++) {
+      const a = w === 0 ? 1 : w === 1 ? (h % 2 ? (h % 4 === 1 ? 1 : -1) * 8 / (Math.PI * Math.PI) / (h * h) : 0)
+        : w === 2 ? (h % 2 ? 0.62 * 4 / Math.PI / h : 0) : 0.62 * 2 / Math.PI / h
+      if (!a) continue
+      const x = Math.PI * h / (top + 1), k = a * (w === 0 ? 1 : Math.sin(x) / x)
+      for (let i = 0; i < SIZE; i++) t[i] += k * sine[(h * i) % SIZE]
+    }
+    out.set(t); out[SIZE] = out[0]
+    return out
+  }))
+}
+function read(t, phase) {
+  const x = (phase - floor(phase)) * SIZE, i = x < SIZE ? x | 0 : SIZE - 1
+  return t[i] + (t[i + 1] - t[i]) * (x - i)
+}
+function tap(b, mask, w, d) {
+  const k = d | 0, a = b[(w - k) & mask]
+  return a + (b[(w - k - 1) & mask] - a) * (d - k)
+}
+function soft(x) {
+  const a = Math.abs(x)
+  if (a < 0.6) return x
+  const y = 0.6 + 0.38 * Math.tanh((a - 0.6) / 0.38)
+  return x < 0 ? -y : y
+}
+const depthOf = m => 0.5 * m * (0.35 + m)
+const ratioOf = m => m < 0.5 ? 2 : 2 + (m - 0.5) * 3.4641
+const noiseOf = m => m < 0.8 ? 0 : (m - 0.8) * 0.3
+
+const VOICES = 64, CHUNK = 64
+const TIDE = [13, 17, 19, 23, 29, 31, 37, 41], LINES = [59.3, 71.9, 83.3, 97.1, 109.7, 121.3, 134.9, 149.1]
+const C = 1 << 13, O = 1 << 15
+
+class Voice {
+  constructor() {
+    this.active = this.gated = this.attacking = false
+    this.note = this.phase = this.inc = this.mod = this.modInc = this.velocity = 0
+    this.panL = this.panR = 0.7
+    this.env = this.modEnv = this.gateLeft = this.hz = 0
+    this.keyScale = 1; this.gain = 0.24; this.table = null
+    this.ic1 = this.ic2 = this.last = this.rL = this.rR = 0
+  }
+}
+
+class Synth {
+  constructor(sampleRate) {
+    const sr = this.sr = sampleRate
+    this.tables = makeTables(); this.sine = this.tables[0][0]
+    this.p = null; this.events = []; this.following = null
+    this.generation = 0; this.cursor = 0; this.playing = false
+    this.pos = 0; this.scanned = -1; this.elapsed = 0; this.peak = 0
+    this.fired = new Uint8Array(256)
+    this.voices = Array.from({ length: VOICES }, () => new Voice())
+    this.seed = 0x12345678
+    this.matter = this.volume = this.delayMix = this.reverbMix = this.shimmer = this.limiter = 0
+    this.gPhase = new Float32Array(8); this.gHz = new Float32Array(8); this.gAmp = new Float32Array(8)
+    this.gTide = Float32Array.of(0.2, 0.55, 0.8, 0.1, 0.4, 0.7, 0.95, 0.3); this.groundLevel = 0
+    this.cL = new Float32Array(C); this.cR = new Float32Array(C); this.cW = 0; this.cAt = this.cBt = 0; this.cLfoA = 0; this.cLfoB = 0.3
+    this.oct = new Float32Array(O); this.oW = 0; this.oPhase = this.oLp = 0
+    this.wet = this.wetTo = 1; this.spaceNow = -1
+    this.dSize = Math.trunc(sr * 1.3); this.dL = new Float32Array(this.dSize); this.dR = new Float32Array(this.dSize)
+    this.dW = this.dTime = this.dNext = this.dFade = this.dLpL = this.dLpR = 0
+    this.rSize = Math.trunc(sr * 0.16) + 8; this.rW = 0
+    this.rBuf = LINES.map(() => new Float32Array(this.rSize))
+    this.rLen = LINES.map(ms => Math.max(1, Math.trunc(ms * 0.001 * sr)))
+    this.rGain = new Float32Array(8); this.rGainTo = new Float32Array(8); this.rLp = new Float32Array(8); this.rTap = new Float32Array(8)
+    this.rLfo = Float32Array.from({ length: 8 }, (_, i) => i / 8); this.rAt = Float32Array.from(this.rLen); this.rStep = new Float32Array(8)
+    this.ap = [4.7, 7.3, 5.9, 8.7].map(ms => new Float32Array(Math.trunc(ms * 0.001 * sr))); this.apPos = [0, 0, 0, 0]
+    this.dcXL = this.dcYL = this.dcXR = this.dcYR = 0
+    this.busL = new Float32Array(CHUNK); this.busR = new Float32Array(CHUNK)
+  }
+
+  /** いまの一巡と、その次の一巡。次への切り替えは継ぎ目ちょうどで行う */
+  set({ params: p, events, next, generation }) {
+    const old = this.p
+    this.p = p
+    if (!old) { this.matter = p.matter; this.volume = p.volume; this.delayMix = p.delay; this.reverbMix = p.reverb; this.shimmer = p.shimmer; this.gHz.set(p.groundHz) }
+    else if (old.per !== p.per || old.loopBeats !== p.loopBeats) this.fired.fill(0)
+    this.events = events; this.following = next; this.generation = generation
+    if (old && p.loopBeats !== old.loopBeats && this.pos >= p.loopBeats) { this.pos %= p.loopBeats; this.scanned = this.pos - 1e-6 }
+    this.cursor = 0
+    while (this.cursor < events.length && events[this.cursor].beat <= this.scanned) this.cursor++
+  }
+  queue(next) { this.following = next }
+  command(c) {
+    if (c === 'start' || c === 'stop' || c === 'pause') this.release()
+    if (c === 'start' || c === 'stop') { this.pos = 0; this.scanned = -1; this.cursor = 0; this.fired.fill(0) }
+    if (c !== 'pause') this.elapsed = 0
+    this.playing = c === 'start' || c === 'resume'
+  }
+  release() { for (const v of this.voices) v.gated = v.attacking = false }
+
+  render(L, R) {
+    const frames = L.length
+    if (!this.p) { L.fill(0); R.fill(0); return }
+    const p = this.p, step = p.bpm / 60 / this.sr
+    for (let i = 0; i < frames;) {
+      let n = Math.min(frames - i, CHUNK)
+      if (this.playing) {
+        while (this.cursor < this.events.length && this.events[this.cursor].beat <= this.pos + 1e-9) this.trigger(this.events[this.cursor++])
+        this.scanned = this.pos + 1e-9
+        const next = this.cursor < this.events.length ? this.events[this.cursor].beat : p.loopBeats
+        n = Math.min(n, Math.max(1, Math.ceil((next - this.pos) / step)))
+      }
+      this.process(n, L, R, i)
+      if (this.playing) {
+        this.pos += n * step; this.elapsed += n / this.sr
+        if (this.pos >= p.loopBeats - 1e-9) {
+          while (this.cursor < this.events.length) this.trigger(this.events[this.cursor++])
+          this.pos = Math.max(0, this.pos - p.loopBeats); this.cursor = 0; this.scanned = -1; this.fired.fill(0)
+          if (this.following) { this.events = this.following; this.following = null; this.generation++ }
+        }
+      }
+      i += n
+    }
+    for (let k = 0; k < frames; k++) this.peak = Math.max(this.peak, Math.abs(L[k]), Math.abs(R[k]))
+  }
+
+  trigger(e) {
+    const slot = e.step & 255, bit = 1 << (e.orbit & 7), p = this.p, sr = this.sr
+    if (this.fired[slot] & bit) return
+    this.fired[slot] |= bit
+    // 同じ高さの音が残っていれば、重ねずに離す
+    let pick = null, quietest = Infinity
+    for (const v of this.voices) {
+      if (!v.active) { if (!pick || pick.active) { pick = v; quietest = -1 } continue }
+      if (v.note === e.note) v.gated = v.attacking = false
+      const loud = v.env * v.velocity + (v.gated ? 1 : 0)
+      if (loud < quietest) { quietest = loud; pick = v }
+    }
+    const v = pick
+    // 横取りした音の残りは滑らかに消す
+    v.rL = v.active ? v.last * v.panL + v.rL : 0; v.rR = v.active ? v.last * v.panR + v.rR : 0
+    const depth = depthOf(p.matter), ratio = ratioOf(p.matter)
+    v.active = v.gated = v.attacking = true
+    v.phase = v.mod = v.env = v.ic1 = v.ic2 = v.last = 0
+    v.note = e.note; v.velocity = e.velocity
+    v.hz = f32(440 * 2 ** ((e.note - 69) / 12)); v.inc = f32(v.hz / sr); v.modInc = f32(v.inc * f32(ratio))
+    v.keyScale = Math.min(1, Math.sqrt(500 / v.hz))
+    v.gateLeft = Math.max(1, Math.trunc(e.gate * 60 / p.bpm * sr)); v.modEnv = 1
+    v.gain = (0.2 + 0.26 * Math.min(1, 0.15 / (p.decay + p.sustain))) * clamp(Math.sqrt(220 / v.hz), 1, 1.6)
+    const a = ((e.orbit % 2 ? 1 : -1) * e.orbit * 0.09 + 1) * Math.PI / 4
+    v.panL = Math.cos(a); v.panR = Math.sin(a)
+    const room = Math.max(1, 0.45 * sr / (v.hz * (1 + 3 * depth * v.keyScale * ratio)))
+    v.table = this.tables[p.wave][clamp(Math.trunc(Math.log2(room)), 0, LEVELS - 1)]
+  }
+
+  process(n, outL, outR, base) {
+    const { p, sr, sine, busL, busR } = this
+    busL.fill(0, 0, n); busR.fill(0, 0, n)
+    this.matter += (p.matter - this.matter) * (1 - Math.exp(-n / (0.02 * sr)))
+    const m = this.matter, index = depthOf(m), noise = noiseOf(m)
+    // 毎サンプル足す・掛ける値は、Mac 版と同じ32ビットに丸める。丸め方が違うと、長い音で波の位置がずれていく
+    const attackInc = f32(1 / Math.max(1, p.attack * sr)), decayK = f32(1 - f32(Math.exp(-1 / (p.decay * 0.4 * sr)))), releaseK = f32(Math.exp(-1 / (p.release * 0.4 * sr)))
+    const modK = f32(Math.exp(-1 / (Math.max(0.03, p.decay * 0.6) * sr))), residueK = Math.exp(-1 / (0.002 * sr))
+
+    for (const v of this.voices) {
+      if (!v.active) continue
+      const cut = Math.min(sr * 0.42, 18000, 220 + v.hz * 2 ** (1.1 + 3.6 * m) * (0.35 + 0.65 * v.modEnv))
+      const g = Math.tan(Math.PI * cut / sr), a1 = 1 / (1 + g * (g + 1.25)), a2 = g * a1, a3 = g * a2, depth = index * v.keyScale
+      const table = v.table, inc = v.inc, modInc = v.modInc, amp = v.velocity * v.gain, panL = v.panL, panR = v.panR
+      let { env, modEnv, phase, mod, ic1, ic2, last, rL, rR } = v
+      for (let i = 0; i < n; i++) {
+        if (v.gated && --v.gateLeft <= 0) v.gated = v.attacking = false
+        if (!v.gated) env *= releaseK
+        else if (v.attacking) { env = f32(env + attackInc); if (env >= 1) { env = 1; v.attacking = false } }
+        else env += (p.sustain - env) * decayK
+        env = f32(env)
+        modEnv = f32(modEnv * modK)
+        let pm = read(sine, mod) * depth * (0.25 + 0.75 * modEnv)
+        if (noise > 0) {
+          this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0
+          pm += ((this.seed >>> 8) / 8388608 - 1) * noise * (0.2 + 0.8 * modEnv)
+        }
+        const x = read(table, phase + pm)
+        phase = f32(phase + inc); if (phase >= 1) phase -= 1
+        mod = f32(mod + modInc); if (mod >= 1) mod -= floor(mod)
+        const v3 = x - ic2, v1 = a1 * ic1 + a2 * v3, v2 = ic2 + a2 * ic1 + a3 * v3
+        ic1 = 2 * v1 - ic1; ic2 = 2 * v2 - ic2
+        last = v2 * env * amp; rL *= residueK; rR *= residueK
+        busL[i] += last * panL + rL; busR[i] += last * panR + rR
+      }
+      v.env = env; v.modEnv = modEnv; v.phase = phase; v.mod = mod; v.ic1 = ic1; v.ic2 = ic2; v.last = last; v.rL = rL; v.rR = rR
+      if (env < 0.0001 && (!v.gated || (!v.attacking && p.sustain === 0))) v.active = false
+    }
+
+    // 地：8つの低い響きが、互いに素な秒数の周期で満ち引きする
+    this.groundLevel += ((this.playing ? p.ground : 0) - this.groundLevel) * (1 - Math.exp(-n / (1.6 * sr)))
+    if (this.groundLevel > 0.0002) {
+      const glide = 1 - Math.exp(-n / (0.4 * sr))
+      for (let q = 0; q < 8; q++) {
+        this.gHz[q] += (p.groundHz[q] - this.gHz[q]) * glide
+        this.gTide[q] += n / sr / TIDE[q]; if (this.gTide[q] >= 1) this.gTide[q] -= 1
+        const swell = 0.5 + 0.5 * read(sine, this.gTide[q])
+        const want = this.groundLevel * (q === 0 ? 0.45 + 0.55 * swell : swell * swell * 0.75) * 0.085
+        const step = (want - this.gAmp[q]) / n, inc = f32(this.gHz[q] / sr), l = q % 2 ? 0.5 : 0.85, r = q % 2 ? 0.85 : 0.5
+        let a = this.gAmp[q], f = this.gPhase[q]
+        for (let i = 0; i < n; i++) {
+          a += step
+          const x = (read(sine, f) + 0.12 * read(sine, f * 2) + 0.07 * read(sine, f * 3)) * a
+          f = f32(f + inc); if (f >= 1) f -= 1
+          busL[i] += x * l; busR[i] += x * r
+        }
+        this.gAmp[q] = a; this.gPhase[q] = f
+      }
+    } else this.gAmp.fill(0)
+
+    const { rGain, rGainTo, rAt, rStep, rLp, rTap, rLfo, rBuf, rSize, dSize, dL, dR, cL, cR, oct, ap, apPos } = this
+    if (p.space !== this.spaceNow) {
+      const first = this.spaceNow < 0, t60 = 2 * 12 ** p.space      // 2〜24 秒
+      this.spaceNow = p.space
+      for (let q = 0; q < 8; q++) rGainTo[q] = 10 ** (-3 * LINES[q] * 0.001 / t60)
+      this.wetTo = (3.2 / t60) ** 0.3
+      if (first) { this.wet = this.wetTo; rGain.set(rGainTo) }
+    }
+    for (let q = 0; q < 8; q++) {
+      rLfo[q] += n / sr * (0.09 + 0.037 * q); if (rLfo[q] >= 1) rLfo[q] -= 1
+      rStep[q] = (this.rLen[q] + 0.0004 * sr * read(sine, rLfo[q]) - rAt[q]) / n
+    }
+    const grain = 0.11 * sr, grainInc = f32(1 / grain)
+    this.cLfoA += n / sr * 0.13; if (this.cLfoA >= 1) this.cLfoA -= 1
+    this.cLfoB += n / sr * 0.19; if (this.cLfoB >= 1) this.cLfoB -= 1
+    const cA0 = this.cAt, cB0 = this.cBt
+    const cAt = this.cAt = Math.min(0.013 * sr + 0.0035 * sr * read(sine, this.cLfoA), C - 4), cBt = this.cBt = Math.min(0.017 * sr + 0.0035 * sr * read(sine, this.cLfoB), C - 4)
+    const cA = cA0 || cAt, cB = cB0 || cBt
+    const s1 = f32(1 - f32(Math.exp(-1 / (0.02 * sr))))
+    let span = 60 / p.bpm * 0.75
+    while (span > 1.2) span /= 2
+    const wantTime = clamp(Math.trunc(span * sr), 1, dSize - 4)
+    if (!this.dTime) this.dTime = this.dNext = wantTime
+    if (!this.dFade && wantTime !== this.dTime) { this.dNext = wantTime; this.dFade = 1e-6 }
+    const fadeStep = 1 / (0.05 * sr), relK = Math.exp(-1 / (0.18 * sr)), atkK = 1 - Math.exp(-1 / (0.002 * sr))
+    let { volume, delayMix, reverbMix, shimmer, wet, cW, dW, rW, oW, oPhase, oLp, dLpL, dLpR, limiter } = this
+    const wetTo = this.wetTo
+    for (let i = 0; i < n; i++) {
+      volume += (p.volume - volume) * s1; delayMix += (p.delay - delayMix) * s1; reverbMix += (p.reverb - reverbMix) * s1
+      shimmer += (p.shimmer - shimmer) * s1; wet += (wetTo - wet) * s1
+      // 揺らぎ（コーラス）
+      cL[cW] = busL[i]; cR[cW] = busR[i]
+      const mix = i / n
+      const l = busL[i] * 0.8 + 0.45 * tap(cR, C - 1, cW, cA + (cAt - cA) * mix), r = busR[i] * 0.8 + 0.45 * tap(cL, C - 1, cW, cB + (cBt - cB) * mix)
+      cW = (cW + 1) & (C - 1)
+      // 付点8分のピンポン
+      let at = dW - this.dTime; if (at < 0) at += dSize
+      let eL = dL[at], eR = dR[at]
+      if (this.dFade > 0) {
+        let to = dW - this.dNext; if (to < 0) to += dSize
+        eL += (dL[to] - eL) * this.dFade; eR += (dR[to] - eR) * this.dFade
+        this.dFade += fadeStep
+        if (this.dFade >= 1) { this.dFade = 0; this.dTime = this.dNext }
+      }
+      dLpL += (eL - dLpL) * 0.42; dLpR += (eR - dLpR) * 0.42
+      const fb = 0.25 + 0.42 * delayMix
+      dL[dW] = (l + r) * 0.6 + dLpR * fb; dR[dW] = dLpL * fb
+      if (++dW === dSize) dW = 0
+      const wetL = eL * delayMix, wetR = eR * delayMix
+      // 光：残響を1オクターブ上げて戻す。2つの読み頭を交互に使う
+      oPhase = f32(oPhase + grainInc); if (oPhase >= 1) oPhase -= 1
+      let up = 0
+      for (let h = 0; h < 2; h++) {
+        let ph = oPhase + h * 0.5; if (ph >= 1) ph -= 1
+        const w = read(sine, ph * 0.5)
+        up += tap(oct, O - 1, oW, 2 + (1 - ph) * grain) * w * w
+      }
+      oLp += (up - oLp) * 0.35
+      // 残響：これも8本の循環
+      let x = (l + r) * 0.5 + (wetL + wetR) * 0.35 + Math.tanh(oLp * 0.8) * shimmer * 0.55
+      for (let a = 0; a < 4; a++) {
+        const b = ap[a], k = apPos[a], y = b[k] - 0.62 * x
+        b[k] = x + 0.62 * y
+        apPos[a] = k + 1 === b.length ? 0 : k + 1
+        x = y
+      }
+      let sum = 0
+      for (let q = 0; q < 8; q++) {
+        rAt[q] += rStep[q]
+        const whole = rAt[q] | 0, b = rBuf[q]
+        let at = rW - whole; if (at < 0) at += rSize
+        const y = b[at], z = b[at === 0 ? rSize - 1 : at - 1]
+        rLp[q] += (y + (z - y) * (rAt[q] - whole) - rLp[q]) * 0.55
+        rGain[q] += (rGainTo[q] - rGain[q]) * s1
+        sum += rTap[q] = rLp[q] * rGain[q]
+      }
+      sum *= 0.25
+      for (let q = 0; q < 8; q++) rBuf[q][rW] = rTap[q] - sum + (q % 2 ? -x : x) * 0.35
+      if (++rW === rSize) rW = 0
+      const tL = (rTap[0] - rTap[2] + rTap[4] - rTap[6]) * wet, tR = (rTap[1] - rTap[3] + rTap[5] - rTap[7]) * wet
+      oct[oW] = (tL + tR) * 0.7; oW = (oW + 1) & (O - 1)
+      const glint = oLp * shimmer * 0.9, vL = (tL + glint) * reverbMix * 1.15, vR = (tR + glint) * reverbMix * 1.15, dry = 1 - 0.5 * reverbMix
+      const xL = (l * dry + wetL * 0.8 + vL) * volume * 1.7, xR = (r * dry + wetR * 0.8 + vR) * volume * 1.7
+      // 直流を除く
+      this.dcYL = xL - this.dcXL + 0.9995 * this.dcYL; this.dcXL = xL
+      this.dcYR = xR - this.dcXR + 0.9995 * this.dcYR; this.dcXR = xR
+      // 音が密集しても割れないよう、ゆるく抑えてから丸める
+      const level = Math.max(Math.abs(this.dcYL), Math.abs(this.dcYR))
+      limiter = level > limiter ? limiter + (level - limiter) * atkK : level + (limiter - level) * relK
+      const hold = 0.25 + 0.75 * (limiter > 0.6 ? 0.6 / limiter : 1)
+      outL[base + i] = soft(this.dcYL * hold); outR[base + i] = soft(this.dcYR * hold)
+    }
+    Object.assign(this, { volume, delayMix, reverbMix, shimmer, wet, cW, dW, rW, oW, oPhase, oLp, dLpL, dLpR, limiter })
+  }
+}
+
+globalThis.Mahoroba = { N, GRIDS, SCALES, WAVES, TURNS, NAMES, noteName, BASE, RANGES, WHOLES, FACTORY, patch, readPatch, intervals, rootMIDI, beatSeconds, envelope, gateSeconds, pattern, phaseAt, params, Synth }
+
+// 音声スレッドの中なら、鳴らす側も登録する
+if (typeof AudioWorkletProcessor !== 'undefined') registerProcessor('mahoroba', class extends AudioWorkletProcessor {
+  constructor() {
+    super()
+    this.synth = new Synth(sampleRate); this.wait = 0
+    this.port.onmessage = ({ data: [name, value] }) => {
+      if (name === 'set' && this.synth.generation !== this.told) this.tell()      // 継ぎ目を越えたことを、譜面が替わる前に知らせる
+      this.synth[name](value)
+    }
+  }
+  tell() { const s = this.synth; this.wait = 0; this.told = s.generation; this.port.postMessage([s.generation, s.pos, s.elapsed, s.peak]); s.peak = 0 }
+  process(_, [out]) {
+    const s = this.synth
+    s.render(out[0], out[1] ?? out[0])
+    if ((this.wait += out[0].length) >= 1024) this.tell()
+    return true
+  }
+})
+})()
+</script>
+<script>{
+const M = Mahoroba, $ = id => document.getElementById(id), root = document.documentElement
+const make = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e }
+const pct = v => Math.round(v * 100) + '%', clamp = (v, a, b) => Math.min(Math.max(v, a), b)
+const COLORS = { light: ['#b8452b', '#b06a12', '#8c7710', '#5e7f1c', '#23805a', '#1b7a86', '#3c66b0', '#7452a8'], dark: ['#e58a6b', '#e8ae68', '#dccb7a', '#a9cc84', '#7cc7a2', '#72bfc4', '#8aabdd', '#b39bd6'] }
+const INTERVALS = ['Unison', 'Minor 2nd', 'Major 2nd', 'Minor 3rd', 'Major 3rd', 'Perfect 4th', 'Tritone', 'Perfect 5th', 'Minor 6th', 'Major 6th', 'Minor 7th', 'Major 7th', 'Octave']
+const pick = (v, list) => list.find(([top]) => v < top)[1]
+
+// ---- 状態。移ろいのずれ(carry)、次の一巡、世代の扱いは Mac 版の Model.swift と同じ
+
+const store = { get(k) { try { return JSON.parse(localStorage.getItem('mahoroba.' + k)) } catch { return null } }, set(k, v) { try { localStorage.setItem('mahoroba.' + k, JSON.stringify(v)); return true } catch { return false } } }
+const STILL = Array(8).fill(0), same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+const kept = store.get('slots'), last = store.get('session')
+let slots = Array.from({ length: 8 }, (_, i) => Array.isArray(kept) ? (kept[i] ? M.patch(kept[i]) : null) : M.FACTORY[i] ?? null)
+let slot = clamp(last?.slot | 0, 0, 7), p = M.patch(last?.patch ?? slots[slot] ?? {}), carry = STILL, q = M.pattern(p), next, lap = 0, generation = 0
+let transport = 'stopped', undo = [], redo = [], lastEdit = -Infinity
+const place = { beat: 0, at: 0, peak: 0, since: 0 }
+// 譜面を渡すたびに BLOCK の次の倍数へ進め、音声側が継ぎ目を越えるたびに 1 増える。
+// 知らせは少し遅れて届くので、渡した譜面ごとに数え終えた巡数と、移ろいを最初に戻した回数(epoch)を覚えておく
+const BLOCK = 2 ** 20, handed = new Map()
+let epoch = 0
+
+function put(source, c) {
+  p = M.patch(source); carry = c; q = M.pattern(p, c); hand(); store.set('session', { slot, patch: p }); show()
+}
+function hand() {
+  generation = (Math.floor(generation / BLOCK) + 1) * BLOCK; next = M.pattern(p, q.carry)
+  handed.set(generation, { laps: 0, epoch }); if (handed.size > 400) handed.delete(handed.keys().next().value)
+  send('set', { params: M.params(q), events: q.events, next: next.events, generation })
+}
+/** 音声側が次の一巡へ移ったら、画面も移して、さらに次を用意する */
+function follow(at) {
+  const laps = at % BLOCK, base = at - laps, one = handed.get(base)
+  if (!one || laps <= one.laps) return
+  one.laps = laps
+  if (base === generation - generation % BLOCK) {
+    generation = at; lap++; carry = q.carry; q = next
+    next = M.pattern(p, q.carry); send('queue', next.events); show()
+  } else if (one.epoch === epoch) { lap++; put(p, q.carry) }     // 渡し直すのと入れ違いに継ぎ目を越えていた
+}
+const moment = (whole = false) => ({ p, slot, carry, whole })
+function checkpoint(whole) { undo.push(moment(whole)); if (undo.length > 200) undo.shift(); redo = []; lastEdit = -Infinity }
+function edit(change) {
+  sync()
+  const to = M.patch({ ...p, ...change })
+  if (same(to, p)) return
+  if (performance.now() - lastEdit > 700) checkpoint()
+  lastEdit = performance.now()
+  // 移ろいを止めたら、いまの形を各循環の位相に写し取る
+  if (p.drift > 0 && to.drift === 0 && carry.some(Boolean)) { to.nudge = to.nudge.map((v, i) => v + carry[i]); undo.at(-1).whole = true; epoch++; put(to, STILL) }
+  else put(to, carry)
+}
+function replace(to, i = slot) {
+  sync()
+  if (same(to, p) && !carry.some(Boolean) && i === slot) return
+  checkpoint(true); slot = i; lap = 0; epoch++; put(to, STILL)
+}
+function step(from, to) {
+  sync()
+  const m = from.pop()
+  if (!m) return
+  const whole = m.whole || (m.p.drift === 0) !== (p.drift === 0)
+  to.push(moment(whole)); slot = m.slot; lastEdit = -Infinity; if (whole) epoch++; put(m.p, whole ? m.carry : carry)
+}
+function recall(i) { if (slots[i]) replace(slots[i], i); else if (i !== slot) { checkpoint(); slot = i; store.set('session', { slot, patch: p }); show() } }
+
+// ---- 音
+
+let ctx, node, local, opening, starting = 0, turn = 0, sleep
+function send(name, value) { if (local) local[name](value); else node?.port.postMessage([name, value]) }
+function heard([g, beat, , peak]) {
+  if (g >= place.since) { place.beat = beat; place.at = performance.now() }      // 最初に戻す前の位置は使わない
+  place.peak = Math.max(peak, place.peak); follow(g)
+}
+function sync() { if (local) { const s = local; heard([s.generation, s.pos, 0, 0]) } }
+async function worklet() {
+  if ($('engine').src) return ctx.audioWorklet.addModule('engine.js')
+  const code = $('engine').textContent, url = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))
+  try { await ctx.audioWorklet.addModule(url) } catch { await ctx.audioWorklet.addModule('data:text/javascript;charset=utf-8,' + encodeURIComponent(code)) } finally { URL.revokeObjectURL(url) }
+}
+// iPad は割り込みの後、返事をしないまま止まることがある
+const within = (job, ms) => Promise.race([job, new Promise((_, no) => setTimeout(() => no(new Error('the audio device did not respond. Press Play again.')), ms))])
+async function open() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback' } catch {}
+  const c = ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' })
+  const wake = c.resume()
+  try {
+    await worklet()
+    if (c !== ctx) return
+    node = new AudioWorkletNode(ctx, 'mahoroba', { numberOfInputs: 0, outputChannelCount: [2] })
+    node.port.onmessage = e => heard(e.data)
+    node.onprocessorerror = () => { pause(); tell('The sound engine stopped. Reload the page to start it again.') }
+  } catch (e) {
+    if (c !== ctx) return
+    // 音声スレッドを使えない所では、画面と同じスレッドで鳴らす
+    console.info('AudioWorklet unavailable:', e.message)
+    local = new M.Synth(ctx.sampleRate); node = ctx.createScriptProcessor(4096, 0, 2)
+    node.onaudioprocess = e => { const b = e.outputBuffer; local.render(b.getChannelData(0), b.getChannelData(1)); heard([local.generation, local.pos, 0, local.peak]); local.peak = 0 }
+  }
+  node.connect(ctx.destination)
+  c.onstatechange = () => { if (c === ctx && transport === 'playing' && c.state !== 'running') pause() }
+  hand(); await wake
+}
+const tell = s => { $('hint').textContent = s }
+async function play() {
+  if (transport === 'playing' || starting) return
+  const mine = starting = ++turn, slow = setTimeout(show, 400)
+  clearTimeout(sleep)
+  // 開いている途中なら、同じ準備が済むのを待つ
+  if (!ctx) { const job = opening = open(); const done = () => { if (opening === job) opening = null }; job.then(done, done) }
+  const c = ctx
+  let wrong
+  try { await within(opening ?? c.resume(), 5000) } catch (e) { wrong = e }
+  clearTimeout(slow)
+  if (starting === mine) starting = 0
+  if (wrong) {
+    if (starting || c !== ctx || transport === 'playing') return      // 後から押した再生に任せる
+    c?.close().catch(() => {}); ctx = node = local = opening = null
+    show(); return tell('Sound could not start: ' + wrong.message)
+  }
+  if (mine !== turn) { if (transport !== 'playing' && !starting) rest(); return }      // 待つ間に止められた
+  if (transport === 'paused') send('command', 'resume'); else { rewind(); send('command', 'start') }
+  transport = 'playing'; show()
+}
+function rest() { clearTimeout(sleep); sleep = setTimeout(() => { if (transport !== 'playing') ctx?.suspend() }, 40000); show() }   // 余韻が消えてから休ませる
+function pause() { if (transport !== 'playing') return; transport = 'paused'; send('command', 'pause'); rest() }
+function stop() { cancel(); transport = 'stopped'; send('command', 'stop'); rewind(); rest() }
+function cancel() { turn++; starting = 0 }
+function rewind() { epoch++; carry = STILL; lap = 0; q = M.pattern(p); hand(); place.since = generation; place.beat = 0; place.at = performance.now() }
+const toggle = () => { if (starting) { cancel(); show() } else if (transport === 'playing') pause(); else play() }
+
+// ---- 操作子
+
+const views = []      // 値が変わるたびに呼ぶ
+const hint = (el, text) => { for (const t of ['pointerdown', 'focusin', 'pointerenter']) el.addEventListener(t, () => tell(text)); return el }
+function twice(el, act) {
+  let last = 0, x, y
+  el.addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY })
+  el.addEventListener('pointerup', e => {
+    if (Math.hypot(e.clientX - x, e.clientY - y) > 8) { last = 0; return }
+    if (e.timeStamp - last < 350) { last = 0; act() } else last = e.timeStamp
+  })
+}
+const NS = 'http://www.w3.org/2000/svg'
+const spot = (deg, r) => [36 + r * Math.cos(deg * Math.PI / 180), 36 + r * Math.sin(deg * Math.PI / 180)]
+const arc = u => { const [a, b] = spot(135, 31), [c, d] = spot(135 + 270 * u, 31); return `M${a} ${b}A31 31 0 ${u > 2 / 3 ? 1 : 0} 1 ${c} ${d}` }
+function knob(name, key, a, b, whole, main, sub, help, flip = false) {
+  const val = x => flip ? 1 - x[key] : x[key], set = v => edit({ [key]: flip ? 1 - v : v }), svg = document.createElementNS(NS, 'svg')
+  svg.setAttribute('viewBox', '0 0 72 72'); svg.innerHTML = `<path d="${arc(1)}"/><path class="on"/><circle cx="36" cy="36" r="22"/><line/>`
+  svg.setAttribute('role', 'slider'); svg.tabIndex = 0; svg.setAttribute('aria-label', name); svg.setAttribute('aria-valuemin', a); svg.setAttribute('aria-valuemax', b)
+  const strong = make('strong'), small = make('small'), box = hint(make('div', { className: 'knob' }, make('b', { textContent: name }), svg, strong, small), `${name}: ${help}`)
+  let v, x, y
+  svg.onpointerdown = e => { if (e.button) return; svg.setPointerCapture(e.pointerId); v = val(p); x = e.clientX; y = e.clientY; box.classList.add('hot') }
+  svg.onpointermove = e => {
+    if (v === undefined) return
+    v = clamp(v + ((y - e.clientY) + (e.clientX - x) * .5) / 190 * (b - a) * (e.shiftKey ? .15 : 1), a, b); x = e.clientX; y = e.clientY
+    set(whole ? Math.round(v) : v)
+  }
+  svg.onpointerup = svg.onpointercancel = () => { v = undefined; box.classList.remove('hot') }
+  twice(svg, () => set(val(M.BASE)))
+  svg.onkeydown = e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); set(clamp(val(p) + d * (whole ? 1 : (b - a) / 40), a, b)) } }
+  const on = svg.querySelector('.on'), line = svg.querySelector('line')
+  views.push(() => {
+    const u = (val(p) - a) / (b - a), [x1, y1] = spot(135 + 270 * u, 10), [x2, y2] = spot(135 + 270 * u, 18)
+    on.setAttribute('d', arc(Math.max(u, .0001))); for (const [k, n] of Object.entries({ x1, y1, x2, y2 })) line.setAttribute(k, n)
+    strong.textContent = main(); small.textContent = sub(); svg.setAttribute('aria-valuenow', +val(p).toFixed(3)); svg.setAttribute('aria-valuetext', `${main()} ${sub()}`)
+  })
+  $('knobs').append(box)
+}
+knob('Cycles', 'wind', 1, 12, true, () => p.wind, () => M.TURNS[p.wind - 1].join(' '), 'how many times each of the eight cycles turns in one loop. Every step is a different piece.')
+knob('Scatter', 'phase', 0, 1, false, () => pct(p.phase), () => p.phase ? 'Golden ratio' : 'Together', 'spreads the starting points of the cycles by the golden ratio. Every position gives a different pattern.')
+knob('Space', 'field', 0, 1, false, () => `${q.onsets.filter(Boolean).length}/${q.steps}`, () => 'Steps that sound', 'the room between notes. Turn it up for fewer notes: only the strongest overlaps sound.', true)
+knob('Bond', 'bond', 0, 3.2, false, () => p.bond.toFixed(2), () => p.bond < .01 ? 'Independent' : q.sync > .75 ? 'In sync' : 'Pulling', 'how strongly the cycles pull on each other. Turn it up and they fall into step, bending the beat.')
+knob('Breath', 'form', 0, 1, false, () => M.gateSeconds(p).toFixed(1) + ' s', () => pick(p.form, [[.12, 'Drop'], [.28, 'Chime'], [.46, 'Pluck'], [.64, 'Soft'], [.84, 'Haze'], [9, 'Pad']]), 'length and shape of each note, from a short drop to a long pad.')
+knob('Timbre', 'matter', 0, 1, false, () => pct(p.matter), () => pick(p.matter, [[.03, 'Pure'], [.5, 'Harmonics'], [.8, 'Bell'], [9, 'Air']]), 'what the sound is made of: pure tone, harmonics, bell, then air.')
+knob('Interval A', 'spanA', 0, 12, true, () => p.spanA, () => INTERVALS[p.spanA], 'first interval in semitones, pulled to the nearest note of the scale.')
+knob('Interval B', 'twistB', 0, 12, true, () => p.twistB, () => INTERVALS[p.twistB], 'second interval. Adding and subtracting A and B gives the eight notes.')
+
+function bind(input, out, key, text) {
+  const [a, b] = M.RANGES[key] ?? M.WHOLES[key]
+  Object.assign(input, { min: a, max: b, step: input.step && key === 'bpm' ? 1 : (M.WHOLES[key] ? 1 : 'any') })
+  // 指では、横へ動かし始めてから効かせる。縦に払ってページを送る時は値を変えない
+  let from, drag = false
+  input.onpointerdown = e => { drag = false; from = e.pointerType === 'touch' ? [e.clientX, e.clientY] : null }
+  input.onpointermove = e => {
+    if (!from) return
+    const dx = Math.abs(e.clientX - from[0]), dy = Math.abs(e.clientY - from[1])
+    if (!drag && (dx < 6 || dx < dy)) return
+    drag = true
+    const box = input.getBoundingClientRect(), v = a + (b - a) * clamp((e.clientX - box.left - 6) / (box.width - 12), 0, 1)
+    edit({ [key]: M.WHOLES[key] || key === 'bpm' ? Math.round(v) : v })
+  }
+  input.onpointerup = input.onpointercancel = () => { from = null; drag = false; show() }
+  input.oninput = () => { if (!drag) edit({ [key]: +input.value }) }; input.ondblclick = () => edit({ [key]: M.BASE[key] })
+  if (!M.WHOLES[key] && key !== 'bpm') input.onkeydown = e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); edit({ [key]: p[key] + d * (b - a) / 40 }) } }
+  views.push(() => { input.value = p[key]; input.style.setProperty('--f', (p[key] - a) / (b - a) * 100 + '%'); out.textContent = text(p[key]); input.setAttribute('aria-valuetext', out.textContent) })
+}
+function slide(where, name, key, help, text = pct) {
+  const input = make('input', { type: 'range', id: 's-' + key }), out = make('output')
+  bind(input, out, key, text); $(where).append(hint(make('label', { className: 'row sl' }, make('span', { textContent: name }), input, out), `${name}: ${help}`))
+}
+function choose(where, name, key, items) {
+  const seg = make('div', { className: 'seg', role: 'group', ariaLabel: name })
+  for (const [v, label] of items) { const b = make('button', { textContent: label, onclick: () => edit({ [key]: v }) }); views.push(() => b.setAttribute('aria-pressed', p[key] === v)); seg.append(b) }
+  $(where).append(make('div', { className: 'row' }, make('span', { textContent: name }), seg))
+}
+bind($('bpm'), document.querySelector('#tempo output'), 'bpm', v => v.toFixed(0))
+hint($('tempo'), 'Tempo: beats per minute.')
+slide('time', 'Length', 'loopBeats', 'beats in one loop.', v => v)
+choose('time', 'Grid', 'grid', Object.keys(M.GRIDS).map(k => [k, k]))
+slide('time', 'Snap', 'snap', '100% locks notes to the grid. Lower values follow the moment each cycle really passes.')
+slide('time', 'Drift', 'drift', 'shifts the cycles a little on every loop so the pattern never returns. 0% repeats.')
+choose('tone', 'Wave', 'wave', M.WAVES.map((w, i) => [i, w]))
+slide('tone', 'Voices', 'voices', 'most notes that can start together.', v => v)
+const menu = (key, label, options) => { const e = make('select', { ariaLabel: label, onchange: () => edit({ [key]: key === 'root' ? +e.value : e.value }) }, ...options); views.push(() => { e.value = p[key] }); return e }
+$('tone').append(hint(make('div', { className: 'row' }, make('span', { textContent: 'Scale' }), make('div', { className: 'two' },
+  menu('root', 'Root note', M.NAMES.map((n, i) => new Option(n, i))), menu('scale', 'Scale', Object.entries(M.SCALES).map(([k, s]) => new Option(s.label, k))))), 'Scale: the root note, and the notes the two intervals are pulled to.'))
+slide('tone', 'Octave', 'octave', 'height of the root note.', v => v)
+slide('levels', 'Level', 'volumeDB', 'overall loudness.', v => v <= -47.9 ? 'Off' : v.toFixed(0) + ' dB')
+slide('levels', 'Drone', 'ground', 'a constant low sound. Its eight tones swell and fade at their own pace.')
+slide('levels', 'Reverb', 'reverb', 'amount of reverb.')
+slide('levels', 'Tail', 'space', 'length of the reverb.', v => (2 * 12 ** v).toFixed(1) + ' s')
+slide('levels', 'Echo', 'delay', 'amount of echo bouncing left and right.')
+slide('levels', 'Shimmer', 'shimmer', 'a faint reverb one octave up.')
+
+const dots = M.BASE.nudge.map((_, i) => {
+  const label = make('span'), mute = make('button', { onclick: () => edit({ muted: p.muted.map((m, k) => k === i ? !m : m) }) }, make('i'), label), dot = make('u'), track = make('div', { className: 'track' }, dot), count = make('output')
+  const row = hint(make('div', { className: 'cyc' }, mute, track, count), 'Tap a colour to mute that cycle. Drag its dot sideways to shift only that cycle, double-tap to put it back. The number is its notes per loop.')
+  row.style.setProperty('--c', `var(--c${i})`)
+  let x
+  track.onpointerdown = e => { if (e.button) return; track.setPointerCapture(e.pointerId); x = e.clientX }
+  track.onpointermove = e => { if (x === undefined) return; const d = (e.clientX - x) / track.clientWidth; x = e.clientX; if (d) edit({ nudge: p.nudge.map((v, k) => k === i ? v - d : v) }) }
+  track.onpointerup = track.onpointercancel = () => { x = undefined }
+  twice(track, () => edit({ nudge: p.nudge.map((v, k) => k === i ? 0 : v) }))
+  views.push(() => {
+    label.textContent = '×' + M.TURNS[p.wind - 1][i]; count.textContent = q.hits[i]; row.classList.toggle('off', p.muted[i])
+    mute.setAttribute('aria-pressed', !p.muted[i]); mute.setAttribute('aria-label', `Cycle ${i + 1}, ${M.TURNS[p.wind - 1][i]} turns`)
+  })
+  $('rings').append(row)
+  return { dot, track }
+})
+
+slots.forEach((_, i) => {
+  const b = make('button', { onclick: () => recall(i) }); $('mem').append(b)
+  views.push(() => { b.textContent = `${i + 1} ${slots[i]?.title ?? 'Empty'}`; b.className = slots[i] ? '' : 'empty'; b.setAttribute('aria-pressed', i === slot) })
+})
+let held = true
+$('play').onclick = toggle; $('stop').onclick = stop
+$('undo').onclick = () => step(undo, redo); $('redo').onclick = () => step(redo, undo)
+$('save').onclick = () => { slots[slot] = p; held = store.set('slots', slots); show(); tell(held ? `Saved ${p.title} to ${slot + 1}.` : 'This browser cannot keep sounds after the page closes. Use Copy or load to keep this one.') }
+$('revert').onclick = () => recall(slot); $('reset').onclick = () => replace(M.patch())
+$('title').onchange = () => { edit({ title: $('title').value }); show() }
+$('title').onkeydown = e => { if (e.key === 'Enter') $('title').blur() }
+$('share').onclick = () => { $('json').value = JSON.stringify(p, null, 2); $('say').textContent = ''; $('box').showModal() }
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('json').value); $('say').textContent = 'Copied.' } catch { $('json').select(); $('say').textContent = document.execCommand('copy') ? 'Copied.' : 'Press Copy on your keyboard or menu.' } }
+$('load').onclick = () => { try { replace(M.readPatch($('json').value)); $('box').close() } catch (e) { $('say').textContent = e instanceof SyntaxError ? 'This text is not a complete sound. Copy it again from the start.' : e.message } }
+$('close').onclick = () => $('box').close()
+addEventListener('keydown', e => {
+  if ($('box').open || e.target.matches('#title,textarea')) return
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? step(redo, undo) : step(undo, redo) }
+  if (e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) toggle() }
+  else if (/^[1-8]$/.test(e.key)) recall(e.key - 1)
+})
+addEventListener('keyup', e => { if (e.code === 'Space' && e.target.matches?.('button')) e.preventDefault() }, true)      // 押したばかりのボタンが、スペースでもう一度押されないように
+
+// ---- 表示
+
+let dirty = true, theme
+function show() {
+  for (const v of views) v()
+  $('play').textContent = starting ? 'Cancel' : transport === 'playing' ? 'Pause' : 'Play'
+  $('undo').disabled = !undo.length; $('redo').disabled = !redo.length; $('revert').disabled = !slots[slot]
+  $('state').textContent = held && same(slots[slot], p) ? 'Saved' : 'Not saved'
+  if (document.activeElement !== $('title')) $('title').value = p.title
+  $('sync').textContent = `Sync ${pct(q.sync)}`; $('length').textContent = `Loop ${lap + 1}, ${(p.loopBeats * M.beatSeconds(p)).toFixed(1)} s`
+  $('tonic').textContent = M.noteName(M.rootMIDI(p)); dirty = true
+}
+function skin() {
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches, css = getComputedStyle(document.body)
+  COLORS[dark ? 'dark' : 'light'].forEach((c, i) => root.style.setProperty('--c' + i, c))
+  const probe = make('span'); document.body.append(probe)
+  const get = n => { probe.style.color = `var(--${n})`; return getComputedStyle(probe).color }
+  theme = { orbit: COLORS[dark ? 'dark' : 'light'], ink: get('ink'), dim: get('dim'), line: get('line'), accent: get('accent') }; probe.remove(); dirty = true
+}
+new MutationObserver(skin).observe(root, { attributes: true, attributeFilter: ['data-theme'] })
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', skin)
+
+const canvas = document.querySelector('canvas'), g = canvas.getContext('2d')
+new ResizeObserver(() => { dirty = true }).observe(canvas)
+function draw(now) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, k = Math.min(devicePixelRatio || 1, 2), t = theme
+  if (canvas.width !== Math.round(w * k) || canvas.height !== Math.round(h * k)) { canvas.width = Math.round(w * k); canvas.height = Math.round(h * k) }
+  g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h)
+  const left = 58, W = w - left - 6, x = u => left + u * W, h1 = h * .46, y2 = h * .51, h2 = h * .2, y3 = h * .77, h3 = h * .22
+  g.font = '13px system-ui,sans-serif'; g.textBaseline = 'middle'
+  const every = p.loopBeats > 16 && w < 700 ? 4 : 1
+  for (let b = 0; b <= p.loopBeats; b += every) { g.fillStyle = t.line; g.fillRect(x(b / p.loopBeats) - .5, 0, b % 4 ? .7 : 1.5, h) }
+  const row = h1 / 8, turns = M.TURNS[p.wind - 1]
+  for (let i = 0; i < 8; i++) {
+    const y = row * (i + .5); g.globalAlpha = p.muted[i] ? .3 : 1; g.fillStyle = t.orbit[i]; if (row >= 13) g.fillText('×' + turns[i], 0, y); else g.fillRect(0, y - row * .35, 34, row * .7)
+    for (const c of q.crossings[i]) { const since = now - c, hot = transport === 'playing' && since >= 0 && since * p.loopBeats * M.beatSeconds(p) < .25; g.fillRect(x(c) - (hot ? 2.5 : 1.5), y - row * .4, hot ? 5 : 3, row * .8) }
+  }
+  g.globalAlpha = 1
+  const top = Math.max(...q.energy, 1e-6), sw = W / q.steps
+  g.fillStyle = t.dim; g.fillText('Overlap', 0, y2 + h2 / 2); g.fillText('Notes', 0, y3 + h3 / 2)
+  q.energy.forEach((e, s) => {
+    const bar = Math.max(1, h2 * e / top), bw = clamp(sw * .55, 2, 16), since = now - s / q.steps
+    g.globalAlpha = q.onsets[s] ? 1 : .35; g.fillStyle = q.onsets[s] ? (transport === 'playing' && since >= 0 && since * p.loopBeats * M.beatSeconds(p) < .16 ? t.accent : t.ink) : t.dim
+    g.fillRect(x(s / q.steps) - bw / 2, y2 + h2 - bar, bw, bar)
+  })
+  g.globalAlpha = 1; g.strokeStyle = t.dim; g.setLineDash([4, 4]); g.beginPath(); const ty = y2 + h2 - h2 * Math.min(q.threshold / top, 1); g.moveTo(left, ty); g.lineTo(left + W, ty); g.stroke(); g.setLineDash([])
+  const set = M.intervals(p), lo = M.rootMIDI(p) + Math.min(...set), hi = M.rootMIDI(p) + Math.max(...set)
+  for (const e of q.events) {
+    const y = y3 + (h3 - 5) * (1 - (hi > lo ? (e.note - lo) / (hi - lo) : .5)), a = e.beat / p.loopBeats, len = Math.min(e.gate / p.loopBeats, 1)
+    g.fillStyle = t.orbit[e.orbit]; g.globalAlpha = .45 + .55 * e.velocity; g.fillRect(x(a), y, Math.max(3, Math.min(len, 1 - a) * W), 4)
+    if (a + len > 1) { g.globalAlpha *= .6; g.fillRect(x(0), y, (a + len - 1) * W, 4) }
+  }
+  g.globalAlpha = 1; g.fillStyle = t.accent; g.fillRect(x(now) - 1, 0, 2, h)
+}
+let meter = 0, shown = 0
+function frame(ms) {
+  requestAnimationFrame(frame)
+  const live = transport === 'playing'
+  if (!live && !dirty && meter < .001) return
+  const lag = live ? (ctx?.outputLatency || 0) : 0, ahead = live ? (performance.now() - place.at) / 1000 - lag : 0
+  const beat = clamp(place.beat + ahead / M.beatSeconds(p), 0, p.loopBeats), now = beat / p.loopBeats
+  if (live || dirty) {
+    draw(now)
+    dots.forEach(({ dot, track }, i) => { const u = M.phaseAt(q, i, now), d = u - Math.round(u), near = Math.max(0, 1 - Math.abs(d) * 8); dot.style.transform = `translateX(${track.clientWidth * (.5 - d)}px) scale(${1 + .8 * near})` })
+  }
+  dirty = false
+  meter = Math.max(place.peak, meter * .94); place.peak = 0
+  if (ms - shown > 100) { shown = ms; $('where').textContent = `Beat ${Math.min(Math.floor(beat) + 1, p.loopBeats)} of ${p.loopBeats}`; $('level').textContent = meter > .003 ? (20 * Math.log10(meter)).toFixed(0) + ' dB' : 'Silent' }
+}
+skin(); hand(); show(); requestAnimationFrame(frame)
+}</script>
+</body></html>
